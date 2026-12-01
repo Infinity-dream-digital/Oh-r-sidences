@@ -1,3 +1,15 @@
+const firebaseConfig = {
+  apiKey: "AIzaSyDieamGIhEVCEzydAPoPdbdIjd3aMjP9oI",
+  authDomain: "entre-nous-349f9.firebaseapp.com",
+  projectId: "entre-nous-349f9",
+  storageBucket: "entre-nous-349f9.firebasestorage.app",
+  messagingSenderId: "718441143772",
+  appId: "1:718441143772:web:41d2bb74268083f4044319"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
 const intro = document.querySelector("#intro");
 const home = document.querySelector("#home");
 const typedCopy = document.querySelector("#typed-copy");
@@ -87,7 +99,99 @@ searchForm.addEventListener("submit", (event) => {
 });
 
 const residencesSection = document.querySelector("#selection");
-const residenceCards = [...document.querySelectorAll(".residence-card")];
+let residenceCards = [...document.querySelectorAll(".residence-card")];
+const residenceNames = ["Villa Ébène", "La Maison des Jardins", "L’Atelier", "Le 8e Ciel", "La Villa Lagune"];
+
+function updatePublicAvailability(availability) {
+  residenceCards.forEach((card) => {
+    if (availability[card.dataset.name] === undefined) return;
+    const available = availability[card.dataset.name];
+    const status = card.querySelector(".availability");
+    const note = card.querySelector(".availability-note");
+    status.classList.toggle("available", available);
+    status.classList.toggle("unavailable", !available);
+    status.innerHTML = `<i></i> ${available ? "Disponible" : "Indisponible"}`;
+    if (note) note.textContent = available ? "Prête à vous accueillir" : "Indisponible pour le moment";
+  });
+}
+
+db.collection("availability").doc("residences").onSnapshot((snapshot) => {
+  if (snapshot.exists) updatePublicAvailability(snapshot.data());
+});
+
+function formatPublicPrice(value) {
+  const number = Number(value || 0);
+  return new Intl.NumberFormat("fr-FR").format(number);
+}
+
+function renderPublicResidences(residences) {
+  const track = document.querySelector(".residences-track");
+  const counter = document.querySelector(".residences-counter");
+  track.replaceChildren(...residences.map((residence, index) => {
+    const card = document.createElement("article");
+    card.className = "residence-card";
+    card.dataset.residence = String(index);
+    card.dataset.name = residence.name;
+    card.dataset.area = residence.area;
+    card.dataset.description = residence.description || "";
+    card.dataset.capacity = residence.capacity || "";
+    card.dataset.details = residence.details || "";
+    card.dataset.amenities = residence.amenities || "";
+    card.dataset.available = String(residence.available !== false);
+    card.dataset.photos = JSON.stringify(residence.photos || []);
+    card.innerHTML = `
+      <div class="residence-photo"><img alt=""><span class="residence-number"></span></div>
+      <div class="residence-info">
+        <p class="residence-area"></p><h3></h3><p class="residence-description"></p>
+        <div class="residence-details"></div>
+        <div class="residence-booking"><div><span class="availability"><i></i><span></span></span><span class="price"></span></div><span class="availability-note"></span></div>
+        <button class="residence-more-button" type="button">Voir plus</button>
+      </div>`;
+    card.querySelector("img").src = residence.image;
+    card.querySelector("img").alt = residence.name;
+    card.querySelector(".residence-number").textContent = `${String(index + 1).padStart(2, "0")} / ${String(residences.length).padStart(2, "0")}`;
+    card.querySelector(".residence-area").textContent = residence.area;
+    card.querySelector("h3").textContent = residence.name;
+    card.querySelector(".residence-description").textContent = residence.description || "";
+    const details = (residence.details || "").split(",").map((value) => value.trim()).filter(Boolean);
+    card.querySelector(".residence-details").replaceChildren(...details.map((detail, detailIndex) => {
+      const span = document.createElement("span"); span.textContent = detailIndex > 0 ? `· ${detail}` : detail; return span;
+    }));
+    const status = card.querySelector(".availability");
+    const isAvailable = residence.available !== false;
+    status.className = `availability ${isAvailable ? "available" : "unavailable"}`;
+    status.querySelector("span").textContent = isAvailable ? "Disponible" : "Indisponible";
+    card.querySelector(".price").innerHTML = `${formatPublicPrice(residence.price)} <small>FCFA / nuit</small>`;
+    card.querySelector(".availability-note").textContent = isAvailable ? "Prête à vous accueillir" : "Indisponible pour le moment";
+    return card;
+  }));
+  const counterTotal = counter?.querySelector("span:last-child");
+  if (counterTotal) counterTotal.textContent = String(residences.length).padStart(2, "0");
+  residenceCards = [...track.querySelectorAll(".residence-card")];
+  bindResidenceCards();
+  updateResidences();
+}
+
+let publicResidences = [];
+db.collection("residences").onSnapshot((snapshot) => {
+  publicResidences = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+  if (snapshot.empty) {
+    const seeds = [
+      ["villa-ebene", "Villa Ébène", "Cocody · ABIDJAN", "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1800&q=90", "Une parenthèse paisible entre jardin tropical, lignes contemporaines et piscine privée.", "180000", "3 chambres, Piscine privée", "Jusqu’à 6 voyageurs", "Piscine privée, Wi-Fi, Climatisation, Cuisine équipée, Jardin, Parking", true],
+      ["maison-jardins", "La Maison des Jardins", "RIVIERA · COCODY", "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1800&q=90", "Un intérieur généreux ouvert sur la verdure, pensé pour les séjours en famille.", "220000", "4 chambres, Jardin privé", "Jusqu’à 8 voyageurs", "Jardin privé, Wi-Fi, Climatisation, Cuisine équipée, Parking", false],
+      ["atelier", "L’Atelier", "ZONE 4 · MARCORY", "https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1800&q=90", "Une adresse au caractère affirmé, à deux pas des meilleures tables de Zone 4.", "145000", "2 chambres, Terrasse", "Jusqu’à 4 voyageurs", "Terrasse, Wi-Fi, Climatisation, Parking sécurisé", true],
+      ["8e-ciel", "Le 8e Ciel", "LE PLATEAU · ABIDJAN", "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1800&q=90", "Un refuge urbain lumineux avec vue sur la ville, au cœur du quartier des affaires.", "160000", "2 chambres, Vue panoramique", "Jusqu’à 4 voyageurs", "Vue panoramique, Wi-Fi, Climatisation, Ascenseur, Parking", false],
+      ["villa-lagune", "La Villa Lagune", "BINGERVILLE · ABIDJAN", "https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?auto=format&fit=crop&w=1800&q=90", "L’espace et le calme d’une grande villa pour se retrouver et ralentir.", "250000", "5 chambres, Piscine & jardin", "Jusqu’à 10 voyageurs", "Piscine, Jardin, Wi-Fi, Climatisation, Parking", true]
+    ];
+    const batch = db.batch();
+    seeds.forEach(([id, name, area, image, description, price, details, capacity, amenities, available]) => {
+      batch.set(db.collection("residences").doc(id), { name, area, image, photos: [], description, price, details, capacity, amenities, available });
+    });
+    batch.commit();
+  }
+  renderPublicResidences(publicResidences);
+});
+
 const residenceCurrent = document.querySelector("#residence-current");
 const residenceDialog = document.querySelector("#residence-dialog");
 const residenceGallery = document.querySelector("#dialog-gallery");
@@ -153,7 +257,8 @@ function setGalleryImage(imageUrl, altText, selectedButton) {
   });
 }
 
-residenceCards.forEach((card) => {
+function bindResidenceCards() {
+  residenceCards.forEach((card) => {
   const moreButton = card.querySelector(".residence-more-button");
   moreButton.addEventListener("click", () => {
     const image = card.querySelector(".residence-photo img");
@@ -163,13 +268,15 @@ residenceCards.forEach((card) => {
     const dialogAvailability = document.querySelector("#dialog-availability");
     const residenceIndex = Number(card.dataset.residence);
     const residenceInfo = extraResidenceInfo[residenceIndex];
-    const galleryPhotos = [
-      [image.src, image.alt],
-      ...residenceInfo.photos.map(([photoId, alt]) => [
-        `https://images.unsplash.com/${photoId}?auto=format&fit=crop&w=1200&q=85`,
-        alt,
-      ]),
-    ];
+    const uploadedPhotos = JSON.parse(card.dataset.photos || "[]").filter(Boolean);
+    const extraPhotos = residenceInfo?.photos || [];
+    const fallbackPhotos = extraPhotos.map(([photoId, alt]) => [
+      `https://images.unsplash.com/${photoId}?auto=format&fit=crop&w=1200&q=85`,
+      alt,
+    ]);
+    const galleryPhotos = uploadedPhotos.length
+      ? [[image.src, image.alt], ...uploadedPhotos.map((photoUrl, photoIndex) => [photoUrl, `${title} — photo ${photoIndex + 2}`])]
+      : [[image.src, image.alt], ...fallbackPhotos];
 
     residenceGallery.replaceChildren();
     galleryPhotos.forEach(([photoUrl, alt], index) => {
@@ -189,8 +296,9 @@ residenceCards.forEach((card) => {
     document.querySelector("#dialog-title").textContent = title;
     document.querySelector("#dialog-area").textContent = area;
     document.querySelector("#dialog-description").textContent = card.querySelector(".residence-description").textContent;
-    document.querySelector("#dialog-capacity").textContent = residenceInfo.capacity;
-    document.querySelector("#dialog-amenities").replaceChildren(...residenceInfo.amenities.map((amenity) => {
+    document.querySelector("#dialog-capacity").textContent = card.dataset.capacity || "Capacité sur demande";
+    const amenities = (card.dataset.amenities || "").split(",").map((amenity) => amenity.trim()).filter(Boolean);
+    document.querySelector("#dialog-amenities").replaceChildren(...(amenities.length ? amenities : (residenceInfo?.amenities || [])).map((amenity) => {
       const item = document.createElement("li");
       item.textContent = amenity;
       return item;
@@ -212,7 +320,10 @@ residenceCards.forEach((card) => {
     reservationForm.elements.residence.value = title;
     residenceDialog.showModal();
   });
-});
+  });
+}
+
+bindResidenceCards();
 
 reservationToggle.addEventListener("click", () => {
   const expanded = reservationToggle.getAttribute("aria-expanded") === "true";
@@ -242,8 +353,30 @@ reservationForm.addEventListener("submit", (event) => {
     departureInput.addEventListener("input", () => departureInput.setCustomValidity(""), { once: true });
     return;
   }
-  reservationFeedback.textContent = "Votre formulaire est prêt. Pour l’instant, aucune demande n’est transmise : contactez Oh résidence afin de confirmer votre séjour.";
-  reservationFeedback.hidden = false;
+
+  const data = new FormData(reservationForm);
+  const reservation = {
+    id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+    residence: data.get("residence"),
+    name: data.get("name"),
+    email: data.get("email"),
+    phone: data.get("phone"),
+    guests: data.get("guests"),
+    arrival: data.get("arrival"),
+    departure: data.get("departure"),
+    message: data.get("message"),
+    status: "Nouvelle",
+    createdAt: new Date().toISOString(),
+  };
+
+  db.collection("reservations").add(reservation).then(() => {
+    reservationFeedback.textContent = "Votre demande a été enregistrée. Notre équipe pourra la retrouver dans le panneau administrateur.";
+    reservationFeedback.hidden = false;
+    reservationForm.reset();
+  }).catch(() => {
+    reservationFeedback.textContent = "Impossible d’envoyer la demande pour le moment. Vérifiez la connexion puis réessayez.";
+    reservationFeedback.hidden = false;
+  });
 });
 
 residenceDialog.querySelector(".residence-dialog-close").addEventListener("click", () => {
@@ -254,11 +387,12 @@ residenceDialog.addEventListener("click", (event) => {
   if (event.target === residenceDialog) residenceDialog.close();
 });
 
-if (!prefersReducedMotion && residenceCards.length) {
-  let residenceFrame = 0;
+let residenceFrame = 0;
 
+function updateResidences() {
+  if (prefersReducedMotion || !residenceCards.length) return;
+  residenceFrame = 0;
   const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
-  const updateResidences = () => {
     residenceFrame = 0;
     const sectionTop = residencesSection.getBoundingClientRect().top + window.scrollY;
     const scrollDistance = residencesSection.offsetHeight - window.innerHeight;
@@ -294,20 +428,27 @@ if (!prefersReducedMotion && residenceCards.length) {
 
     const currentIndex = Math.min(Math.round(position), residenceCards.length - 1);
     residenceCurrent.textContent = String(currentIndex + 1).padStart(2, "0");
-  };
-
-  const requestResidenceUpdate = () => {
-    if (!residenceFrame) residenceFrame = window.requestAnimationFrame(updateResidences);
-  };
-
-  window.addEventListener("scroll", requestResidenceUpdate, { passive: true });
-  window.addEventListener("resize", requestResidenceUpdate);
-  updateResidences();
 }
+
+const requestResidenceUpdate = () => {
+  if (!residenceFrame) residenceFrame = window.requestAnimationFrame(updateResidences);
+};
+
+window.addEventListener("scroll", requestResidenceUpdate, { passive: true });
+window.addEventListener("resize", requestResidenceUpdate);
+updateResidences();
 
 const contactSection = document.querySelector("#contact");
 const contactImage = document.querySelector(".contact-image");
 const contactContent = document.querySelector(".contact-content");
+
+const adminLink = document.querySelector("#admin-link");
+adminLink.addEventListener("click", (event) => {
+  event.preventDefault();
+});
+adminLink.addEventListener("dblclick", () => {
+  window.location.href = "admin.html";
+});
 
 if (!prefersReducedMotion) {
   let contactFrame = 0;

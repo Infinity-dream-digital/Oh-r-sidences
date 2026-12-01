@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Administration — Oh résidence</title>
+  <link rel="stylesheet" href="admin.css" />
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
+  <script src="admin.js" defer></script>
+</head>
+<body>
+  <section class="login-screen" id="login-screen">
+    <form class="login-card" id="login-form">
+      <p>OH RÉSIDENCE · ACCÈS RESTREINT</p>
+      <h1>Administration</h1>
+      <label>Nom d’utilisateur<input id="admin-username" name="username" autocomplete="username" required /></label>
+      <label>Code d’accès<input id="admin-password" name="password" type="password" autocomplete="current-password" required /></label>
+      <p class="login-error" id="login-error" role="alert" hidden>Identifiants incorrects.</p>
+      <button type="submit">Entrer dans le panneau</button>
+    </form>
+  </section>
+
+  <div class="admin-shell" id="admin-shell" hidden>
+  <aside class="sidebar">
+    <a class="brand" href="index.html"><strong>Oh</strong> résidence</a>
+    <nav>
+      <button class="nav-button active" data-view="reservations" type="button">Réservations</button>
+      <button class="nav-button" data-view="residences" type="button">Résidences</button>
+    </nav>
+    <a class="back" href="index.html">← Retour au site</a>
+  </aside>
+
+  <main>
+    <header>
+      <div><p>OH RÉSIDENCE · ADMINISTRATION</p><h1 id="title">Réservations</h1></div>
+      <strong id="date"></strong>
+    </header>
+
+    <section class="view active" id="reservations-view">
+      <div class="stats">
+        <article><span>Demandes</span><b id="total-count">0</b></article>
+        <article><span>Nouvelles</span><b id="new-count">0</b></article>
+        <article><span>Confirmées</span><b id="confirmed-count">0</b></article>
+        <article><span>Disponibles</span><b id="available-count">0</b></article>
+      </div>
+      <div class="toolbar">
+        <input id="search" type="search" placeholder="Rechercher une réservation" />
+        <select id="filter" aria-label="Filtrer les réservations">
+          <option value="all">Tous les statuts</option><option>Nouvelle</option><option>Confirmée</option><option>Annulée</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Client</th><th>Résidence</th><th>Séjour</th><th>Voyageurs</th><th>Statut</th><th></th></tr></thead>
+          <tbody id="reservation-body"></tbody>
+        </table>
+        <p class="empty" id="empty">Aucune réservation enregistrée.</p>
+      </div>
+    </section>
+
+    <section class="view" id="residences-view">
+      <div class="section-title">
+        <div><p>GESTION DU STOCK</p><h2>Nos résidences</h2></div>
+        <button class="add-residence" id="add-residence" type="button">＋ Ajouter une résidence</button>
+      </div>
+      <div class="residence-grid" id="residence-grid"></div>
+    </section>
+
+    <dialog class="residence-editor" id="residence-editor">
+      <form id="residence-form">
+        <button class="editor-close" type="button" aria-label="Fermer">×</button>
+        <p>INFORMATIONS DE LA RÉSIDENCE</p>
+        <h2 id="editor-title">Ajouter une résidence</h2>
+        <input id="residence-id" type="hidden" />
+        <div class="editor-fields">
+          <label>Nom<input id="residence-name" required /></label>
+          <label>Quartier / ville<input id="residence-area" required /></label>
+          <div class="photo-picker-grid">
+            <label class="photo-picker main-photo">Photo principale<input id="residence-image-file" type="file" accept="image/*" /><img id="residence-image-preview" alt="Aperçu de la photo principale" /></label>
+            <label class="photo-picker">Photo 2<input class="residence-presentation-file" type="file" accept="image/*" /><img class="residence-presentation-preview" alt="Aperçu photo 2" /></label>
+            <label class="photo-picker">Photo 3<input class="residence-presentation-file" type="file" accept="image/*" /><img class="residence-presentation-preview" alt="Aperçu photo 3" /></label>
+            <label class="photo-picker">Photo 4<input class="residence-presentation-file" type="file" accept="image/*" /><img class="residence-presentation-preview" alt="Aperçu photo 4" /></label>
+            <label class="photo-picker">Photo 5<input class="residence-presentation-file" type="file" accept="image/*" /><img class="residence-presentation-preview" alt="Aperçu photo 5" /></label>
+          </div>
+          <label>Prix par nuit (FCFA)<input id="residence-price" type="number" min="0" required /></label>
+          <label>Détails, séparés par des virgules<input id="residence-details" placeholder="3 chambres, Piscine privée" /></label>
+          <label>Description<textarea id="residence-description" rows="4" required></textarea></label>
+          <label>Capacité<input id="residence-capacity" placeholder="Jusqu’à 6 voyageurs" /></label>
+          <label>Équipements, séparés par des virgules<input id="residence-amenities" placeholder="Piscine, Wi-Fi, Parking" /></label>
+        </div>
+        <label class="available-field"><input id="residence-available" type="checkbox" checked /> Résidence disponible</label>
+        <button class="editor-submit" type="submit">Enregistrer la résidence</button>
+      </form>
+    </dialog>
+  </main>
+  </div>
+</body>
+</html>

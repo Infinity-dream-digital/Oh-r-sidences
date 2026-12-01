@@ -27,31 +27,46 @@ main { min-width:0; padding:36px clamp(24px,4vw,54px); } main>header { min-heigh
 }
 @media(max-width:680px){
   html,body{max-width:100%;overflow-x:hidden}
-  .login-card{padding:24px 18px}
-  .login-card h1{font-size:34px}
-@media(max-width:680px){
-  html,body{max-width:100%;overflow-x:hidden}
   .login-card{width:100%;padding:24px 18px}
   .login-card h1{font-size:34px}
-  .admin-shell{display:block}
-  .sidebar{position:relative;top:auto;height:auto;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:16px}
-  .sidebar nav{grid-column:1/-1;grid-template-columns:1fr 1fr;margin-top:14px}
-  .nav-button{min-height:42px;text-align:center;justify-content:center}
-  .back{grid-row:1;grid-column:2;margin:0;white-space:nowrap}
-  main{width:100%;padding:22px 14px 36px}
-  main>header{min-height:70px;align-items:flex-start}
+  .admin-shell{display:block;width:100%;max-width:100%;grid-template-columns:minmax(0,1fr)}
+  .sidebar{
+    position:fixed;
+    top:auto;
+    z-index:30;
+    right:0;
+    bottom:0;
+    left:0;
+    height:76px;
+    display:grid;
+    grid-template-columns:92px minmax(0,1fr) 82px;
+    align-items:center;
+    gap:6px;
+    padding:8px 8px calc(8px + env(safe-area-inset-bottom));
+    border-top:1px solid var(--line);
+    border-right:0;
+    background:rgba(23,25,20,.96);
+    backdrop-filter:blur(14px)
+  }
+  .sidebar .brand{font-size:13px;text-align:center}
+  .sidebar .brand strong{display:block;font-size:17px}
+  .sidebar nav{grid-column:2;display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:0}
+  .nav-button{min-height:50px;padding:0 5px;text-align:center;font-size:9px}
+  .back{grid-column:3;grid-row:1;margin:0;text-align:center;font-size:9px;line-height:1.25}
+  main{width:100%;max-width:100%;min-width:0;padding:22px 14px calc(96px + env(safe-area-inset-bottom));margin:0}
+  main>header{width:100%;max-width:100%;min-height:70px;align-items:flex-start}
   main>header h1{font-size:32px}
   main>header>strong{display:none}
-  .stats{grid-template-columns:1fr 1fr;gap:8px;margin:16px 0}
+  .stats{width:100%;max-width:none;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:16px 0}
   .stats article{min-height:82px;padding:13px}
   .stats b{font-size:28px}
-  .toolbar{width:100%;flex-direction:column;gap:8px}
+  .toolbar{width:100%;max-width:none;flex-direction:column;gap:8px}
   .toolbar input{width:100%}
   .toolbar select{width:100%;min-height:44px}
-  .table-wrap{width:100%;max-width:100%}
+  .table-wrap{width:100%;max-width:none;min-width:0}
   table{min-width:680px}
   th,td{padding:8px 10px}
-  .section-title{align-items:stretch;flex-direction:column;margin:22px 0 14px}
+  .section-title{width:100%;max-width:none;align-items:stretch;flex-direction:column;margin:22px 0 14px}
   .section-title h2{font-size:30px}
   .add-residence{width:100%}
   .residence-grid{grid-template-columns:1fr}
@@ -78,7 +93,7 @@ main { min-width:0; padding:36px clamp(24px,4vw,54px); } main>header { min-heigh
   table{min-width:0;width:100%;display:block}
   thead{display:none}
   tbody{display:grid;gap:8px}
-  tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:0;background:var(--panel);border:1px solid var(--line)}
+  tbody tr{width:100%;max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;background:var(--panel);border:1px solid var(--line)}
   tbody td{height:auto;min-height:58px;border-bottom:1px solid var(--line);padding:10px}
   tbody td:nth-child(1){grid-column:1/-1}
   tbody td:nth-child(6){grid-column:1/-1}
